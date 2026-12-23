@@ -1,0 +1,32 @@
+# System and editors
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Build output
+build/
+dist/
+.gradle/
+node_modules/
+.angular/
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+
+# Photos, datasets and model weights never go in Git
+/data/
+/datasets/
+/weights/
