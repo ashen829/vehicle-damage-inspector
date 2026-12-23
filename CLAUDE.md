@@ -24,7 +24,12 @@ The full plan is docs/PLAN.md. Read the sections your task touches first.
 - No real photos, weights or secrets in Git. No personal data in logs.
 
 ## Commands
-Fill in during phase 0: start stack, run all checks, run one test.
+- Repository checks: `scripts/test-checks.sh` and `scripts/check-files.sh`
+- Backend, all checks: `cd backend && ./gradlew build`
+- Backend, fix style: `./gradlew spotlessApply`
+- Backend, one test: `./gradlew test --tests '*ModuleBoundaryTests'`
+- Backend, run: `./gradlew bootRun`, then open http://127.0.0.1:8180/actuator/health
+- Full stack: comes with the Compose pull requests in phase 0.
 
 ## Git
 - Branch per task, Conventional Commits, pull request to main.
