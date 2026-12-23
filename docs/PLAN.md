@@ -2,6 +2,8 @@
 
 Dec 23, 2026 · @ROFI
 
+Reasons and details behind these choices are in the [decision records](adr/README.md).
+
 ## Product and key decisions
 
 A multi-tenant service that photographs a vehicle at pickup and return, finds scratches and dents, shows what is new, and produces a signed report. Rental, leasing and insurance companies use it through a web app or an API.
@@ -58,7 +60,7 @@ The inspection and the claim are separate state machines. Any other transition i
 
 - **Inspection:** `CREATED → CAPTURING → PROCESSING → AWAITING_CONFIRMATION → SEALED`. Side exits are `RECAPTURE_REQUIRED`, `FAILED` and `CANCELLED`.
 - **Comparison:** `PENDING → PROCESSING → NO_NEW_DAMAGE | REVIEW_REQUIRED | INCONCLUSIVE`. `INCONCLUSIVE` always goes to a reviewer.
-- **Claim:** `OPEN → UNDER_REVIEW → NOTIFIED → ACCEPTED | DISPUTED → SETTLED | DISMISSED`. `DISPUTED` returns to `UNDER_REVIEW` with a different reviewer.
+- **Claim:** `OPEN → UNDER_REVIEW → NOTIFIED → ACCEPTED → SETTLED`. A reviewer can move `UNDER_REVIEW` to `DISMISSED`. `DISPUTED` returns to `UNDER_REVIEW` with a different reviewer. If the renter never replies, `NOTIFIED` moves to `SETTLED` at the deadline. The [full table](adr/0010-claim-rules.md) decides.
 
 A sealed inspection never changes. A correction creates a new version that links to the old one.
 
@@ -80,8 +82,8 @@ flowchart TD
 
 - **Module rule:** modules talk through public interfaces or domain events, never through each other’s tables. A Spring Modulith test fails the build on a violation.
 - **Reliable messages:** each job or webhook is written to an outbox table in the same transaction as the data change, then published.
-- **Repeat-safe jobs:** the worker may receive a job twice. The key `inspection_id + model_version` makes the second run harmless.
-- **Uploads skip the API:** the phone sends photos to storage with short-lived signed URLs. The API then checks size, type and hash.
+- **Repeat-safe jobs:** the worker may receive a job twice. The key `inspection_id + photo set hash + model_version` makes the second run harmless.
+- **Uploads skip the API:** the phone sends photos to storage with short-lived signed URLs. The API then checks size, type and hash before accepting them, and storage [refuses overwrites](adr/0008-photo-uploads.md).
 - **Loose AI contract:** worker messages follow a versioned JSON Schema in `contracts/`, so a model can change without touching the platform.
 
 ## Tech stack
@@ -90,17 +92,17 @@ Spring Boot and Angular carry the product because you already know them well. Pi
 
 | Layer | Choice | Note |
 | --- | --- | --- |
-| Backend | Java 25, [Spring Boot 4.1](https://spring.io/blog/2026/11/20/spring-boot-4-1-3-available-now/), Spring Modulith, Gradle | 4.1.3 was released on 20 November 2026 |
-| Database | PostgreSQL 18, Flyway | Row-level security for tenants |
+| Backend | Java 25, Spring Boot 4.2, Spring Modulith 2.2, Gradle | [Version choices](adr/0002-platform-versions.md) |
+| Database | PostgreSQL 18, Flyway | Row-level security for tenants. Not 19 until Keycloak and Flyway support it |
 | Queue | RabbitMQ, quorum queues | Enough for this load, simpler than Kafka |
-| Web | [Angular 22](https://endoflife.date/angular), one workspace, two apps | Security support until June 2028 |
+| Web | [Angular 22](https://endoflife.date/angular), TypeScript 6.0, one workspace, two apps | Security support until June 2028 |
 | Capture app | Angular PWA using the browser camera and IndexedDB | Unsent photos survive a page reload |
-| AI worker | Python 3.13, PyTorch for training, ONNX Runtime for serving, `uv` | Runs on CPU, NVIDIA or Apple hardware |
+| AI worker | Python 3.14, PyTorch for training, ONNX Runtime for serving, `uv` | Runs on CPU, NVIDIA or Apple hardware |
 | Login | Keycloak, OpenID Connect | Single sign-on for big clients later |
 | Object storage | Any S3-compatible service; SeaweedFS for local work | Avoid MinIO: its community repository was [archived in April 2026](https://itsfoss.com/news/minio-moves-away-from-open-source/) |
 | PDF | Gotenberg, HTML to PDF | One template for screen and print |
 | Monitoring | OpenTelemetry, Prometheus, Grafana, Loki, Tempo | One trace from upload to report |
-| Deployment | Docker images, Compose for local and first production host | Move to Kubernetes only when a client needs it |
+| Deployment | Docker images, Compose for local work | [Production hosting is open](adr/0003-infrastructure.md). Kubernetes only when a client needs it |
 | CI | GitHub Actions, Trivy, CodeQL, Syft, Cosign | Scan, list components, sign images |
 
 ## AI pipeline
@@ -115,7 +117,7 @@ Training data decides whether this product works, more than code does. On the ma
 4. **Panels.** Segment doors, bumpers, bonnet, wings, glass and lamps.
 5. **Damage.** Segment damage on the full photo and on overlapping crops, so small scratches are not lost when the image is resized.
 6. **Merge.** Combine sightings of one damage across photos into one finding, placed by its position on the panel.
-7. **Compare.** Re-run the pickup photos with the return’s model version. Align each panel, then check the same spot in the pickup photo.
+7. **Compare.** Re-run the pickup photos with the return’s model version, and store the result [with the comparison](adr/0009-sealed-data.md). Align each panel, then check the same spot in the pickup photo.
 8. **Label.** Mark each finding `NEW`, `PRE_EXISTING`, `WORSENED` or `UNCERTAIN`, with a calibrated confidence. A spot that is hidden, reflective or blurred at pickup is always `UNCERTAIN`.
 
 Alignment is hard on shiny, plain panels because there is little texture to match. When too few points match, fall back to position within the panel outline and lower the confidence.
@@ -146,7 +148,7 @@ A new model first runs in shadow mode beside the live one. It goes live only if 
 
 ## Claim decision rules
 
-The AI reports findings. A versioned rules engine decides what happens next, so every outcome can be explained and replayed.
+The AI reports findings. A versioned rules engine decides what happens next, so every outcome can be explained and replayed. When several rows match, the [rule order](adr/0010-claim-rules.md) decides.
 
 | Situation | Action | Person needed |
 | --- | --- | --- |
@@ -187,7 +189,7 @@ The core uses neutral words (inspection, baseline, subject), so rental, leasing 
 | `report` | Version, file hash, public verification code |
 | `outbox_event`, `webhook_delivery`, `audit_event` | Messages, delivery attempts, audit log |
 
-- **Tenant isolation:** every tenant table has `tenant_id` and a PostgreSQL row-security policy with `FORCE ROW LEVEL SECURITY`. The application’s database role cannot bypass it. The tenant is set per transaction from the access token, never from the request body.
+- **Tenant isolation:** every tenant table has `tenant_id` and a PostgreSQL row-security policy with `FORCE ROW LEVEL SECURITY`. The application’s database role cannot bypass it. The tenant is set per transaction from the access or link token, never from the request body. [Background jobs and `/verify`](adr/0006-tenant-isolation.md) use their own limited roles.
 - **Identifiers:** UUIDv7. Public links use separate random codes.
 - **Money:** `BigDecimal` in Java, `numeric(19,4)` plus an ISO currency code in the database.
 - **Time:** UTC in storage. Phone time is recorded but not trusted; server time decides.
@@ -264,7 +266,7 @@ The client company is normally the controller, and we are the processor. Using c
 **Security baseline: OWASP ASVS 5.0, level 2**
 
 - **Access:** roles for tenant admin, inspector, reviewer, auditor and API client. Check object ownership on every request. Staff logins need a second factor.
-- **Capture links:** single inspection, 30-minute life, revocable.
+- **Capture links:** single inspection, 30-minute life, revocable. Renters answer claims through [similar links](adr/0007-login-and-links.md).
 - **Uploads:** check real file type, 20 MB limit, decode and re-encode in a sandbox, strip metadata from shared copies.
 - **Encryption:** TLS 1.3 in transit, encrypted disks and buckets, secrets in a vault and never in Git.
 - **Retention:** default 12 months for closed cases, set per client, with legal hold. A job deletes and logs.
@@ -345,7 +347,7 @@ Each phase ends with something that runs. Start the next one only when the exit 
 
 - [ ] Repository, CI, code style, protected `main`
 - [ ] Compose stack with PostgreSQL, RabbitMQ, SeaweedFS, Keycloak and monitoring
-- [ ] Decision records for the choices in this plan
+- [x] Decision records for the choices in this plan
 - [ ] Threat model and first privacy assessment
 - [ ] Photo permission form, capture guide and labelling guide
 
@@ -353,7 +355,7 @@ Each phase ends with something that runs. Start the next one only when the exit 
 
 ### Phase 1: Tenants and access
 
-- [ ] Tenants, sites, users, roles, API clients
+- [ ] Tenants, sites, users, roles, API clients, second factor for staff
 - [ ] Row-level security and the tenant isolation test suite
 - [ ] Audit log, error format, idempotency, outbox
 
@@ -363,7 +365,7 @@ Each phase ends with something that runs. Start the next one only when the exit 
 
 - [ ] Vehicles, engagements, inspections and the state machine
 - [ ] Capture link, 8-position guide, quality checks, retrying uploads
-- [ ] Hashing, sealing and signatures
+- [ ] Hashing, sealing and signatures, with the sealing key in a key store
 - [ ] Staff mark damage by hand
 
 **Exit test:** a first-time user completes an inspection on a low-cost Android phone with a network drop in the middle.
@@ -372,16 +374,18 @@ Each phase ends with something that runs. Start the next one only when the exit 
 
 - [ ] Side-by-side comparison screen and reviewer queue
 - [ ] Claim flow, disputes, price list and rules engine
-- [ ] PDF, JSON and verification page, using copies with faces and other plates blurred by a ready-made model
-- [ ] Webhooks
+- [ ] Minimal AI worker and message contract, blurring faces and other plates with a ready-made model
+- [ ] PDF, JSON and verification page, using the blurred copies
+- [ ] Webhooks and renter notifications (choose the channel first)
+- [ ] Retention, legal hold, export and deletion
+- [ ] Backups with a tested restore, basic alerts, incident runbook
 
-**Exit test:** pickup to settled claim works with no damage AI. This version can already be piloted, and it collects training pairs.
+**Exit test:** pickup to settled claim works with no damage AI. This version can be piloted once the [pilot gate](adr/0012-pilot-gate.md) is met, and it collects training pairs.
 
 ### Phase 4: Damage detection
 
-- [ ] AI worker, message contract, model registry
+- [ ] Model registry, and damage jobs in the AI worker
 - [ ] Panel and damage models, tiled inference, merging across photos
-- [ ] Move the phase 3 blurring job into the AI worker
 - [ ] Findings shown as suggestions that staff correct
 - [ ] Evaluation report by type, size, light, colour and panel
 
@@ -397,8 +401,8 @@ Each phase ends with something that runs. Start the next one only when the exit 
 
 ### Phase 6: Production readiness
 
-- [ ] Load and failure tests, backup restore drill
-- [ ] Alerts, runbooks, status page
+- [ ] Production hosting, load and failure tests, full recovery drill
+- [ ] Full alerts and runbooks, status page
 - [ ] Penetration test and fixes
 - [ ] Client onboarding guide and API docs
 
@@ -415,7 +419,7 @@ Each phase ends with something that runs. Start the next one only when the exit 
 
 Work one task at a time and review each pull request yourself. That review is what separates this from a vibe-coded project.
 
-1. Create an empty private repository named `vehicle-damage-inspector` under `ashen829` and clone it.
+1. Create an empty repository named `vehicle-damage-inspector` under `ashen829` and clone it.
 2. Save this plan in it as `docs/PLAN.md`.
 3. Save the block below as `CLAUDE.md` in the root.
 4. Open Claude Code in the folder, switch to plan mode and send prompt 1.
@@ -492,7 +496,7 @@ List findings by severity with file and line. Do not fix anything yet.
 | Someone cheats with old photos or another car | False evidence | In-app camera only, plate check, server time |
 | Browser camera is weak on some phones | Failed captures | Test real phones in phase 2; build a native app if completion stays under 90% |
 | Reviewers approve without looking | The human check becomes a formality | Track speed and overturn rate, sample cases again |
-| One developer | Slow delivery, single point of failure | Strict phases, managed services in production, runbooks |
+| One developer | Slow delivery, single point of failure | Strict phases, runbooks, low upkeep as a factor in the hosting choice |
 
 Questions for you, in order of urgency:
 
@@ -500,7 +504,7 @@ Questions for you, in order of urgency:
 - [ ] Does your current or past employment contract limit building a product for rental companies?
 - [ ] What GPU will run production? The Mac mini can handle development, but it is not a production server.
 - [ ] Which company will be the pilot client?
-- [ ] Should the repository stay private? This plan assumes yes until release 1.
+- [x] Should the repository stay private? No, it is [public](adr/0005-public-repository.md) since 23 December 2026.
 - [ ] Which report languages are needed first? This plan assumes English.
 
 ## Sources
