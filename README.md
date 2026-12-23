@@ -7,6 +7,8 @@ Status: phase 0, foundation. Nothing runs yet.
 
 - [Build plan](docs/PLAN.md)
 - [Working rules](CLAUDE.md)
+- [Decision records](docs/adr/README.md)
+- [Data collection](docs/data/README.md)
 
 ## Checks
 

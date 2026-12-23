@@ -41,7 +41,7 @@ The product does not:
 
 - **Take payments.** It sends an approved result, and the client’s own system charges.
 - **Judge structural safety.** It covers visible exterior damage only, and every report says so.
-- **Give exact measurements.** Size is a share of the panel plus a small, medium or large band. One phone photo has no reliable scale.
+- **Give exact measurements.** Size is a share of the panel plus a small, medium or large band, [defined here](data/labelling-guide.md#size-bands). One phone photo has no reliable scale.
 
 ## Inspection flow
 
@@ -349,7 +349,7 @@ Each phase ends with something that runs. Start the next one only when the exit 
 - [ ] Compose stack with PostgreSQL, RabbitMQ, SeaweedFS, Keycloak and monitoring
 - [x] Decision records for the choices in this plan
 - [ ] Threat model and first privacy assessment
-- [ ] Photo permission form, capture guide and labelling guide
+- [x] Photo permission form, capture guide and labelling guide ([drafts](data/README.md), forms await legal approval)
 
 **Exit test:** a new machine runs the full stack with one command, and CI is green.
 
