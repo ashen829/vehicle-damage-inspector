@@ -1,0 +1,31 @@
+# CLAUDE.md
+
+Vehicle Damage Inspector: multi-tenant vehicle inspection service.
+The full plan is docs/PLAN.md. Read the sections your task touches first.
+
+## How to work
+- Do one task from the current phase at a time. Do not start later phases.
+- Plan first. List files, tests and risks, then wait for approval.
+- Write the failing test before the code for rules, state machines and money.
+- Run the full check before saying a task is done. Show the real output.
+- If the plan is wrong or unclear, stop and ask. Record the answer in docs/adr.
+- Never weaken, skip or delete a test to make a build pass.
+- Check current library docs before using an API you are unsure of.
+
+## Rules that must never break
+- Every tenant table has tenant_id and forced row-level security.
+- The tenant comes from the token, never from the request.
+- A charge needs a named human approver. No setting may bypass this.
+- Sealed inspections and original photos never change. Only the retention job deletes them.
+- Modules do not read each other's tables.
+- The AI worker has no database access.
+- Money is BigDecimal plus currency. Time is UTC.
+- No non-commercial or AGPL models, weights or datasets, and no AGPL libraries in our code.
+- No real photos, weights or secrets in Git. No personal data in logs.
+
+## Commands
+Fill in during phase 0: start stack, run all checks, run one test.
+
+## Git
+- Branch per task, Conventional Commits, pull request to main.
+- Keep each pull request to one concern.
