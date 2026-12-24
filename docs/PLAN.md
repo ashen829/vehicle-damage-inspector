@@ -345,8 +345,8 @@ Each phase ends with something that runs. Start the next one only when the exit 
 
 ### Phase 0: Foundation
 
-- [ ] Repository, CI, code style, protected `main`
-- [ ] Compose stack with PostgreSQL, RabbitMQ, SeaweedFS, Keycloak and monitoring
+- [x] Repository, CI, code style, protected `main`
+- [x] Compose stack with PostgreSQL, RabbitMQ, SeaweedFS, Keycloak and monitoring
 - [x] Decision records for the choices in this plan
 - [ ] Threat model and first privacy assessment
 - [x] Photo permission form, capture guide and labelling guide ([drafts](data/README.md), forms await legal approval)

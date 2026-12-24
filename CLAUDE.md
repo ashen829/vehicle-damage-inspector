@@ -37,8 +37,8 @@ The full plan is docs/PLAN.md. Read the sections your task touches first.
 - Worker, all checks: `ai/worker/check.sh`
 - Worker, fix style: `cd ai/worker && uv run ruff format . && uv run ruff check --fix .`
 - Worker, one test: `uv run pytest -k hash`
-- Local services: `scripts/dev.sh up`, then `scripts/dev.sh test`. Stop with `down`.
-- Full stack: the apps join in PR 10.
+- Full stack: `scripts/dev.sh up`, check it with `scripts/dev.sh test`, stop with `scripts/dev.sh down`
+- Only the services, to run apps from the source: `scripts/dev.sh services`
 
 ## Git
 - Branch per task, Conventional Commits, pull request to main.

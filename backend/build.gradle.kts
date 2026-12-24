@@ -21,6 +21,7 @@ dependencies {
     implementation(platform("org.springframework.modulith:spring-modulith-bom:2.2.0"))
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
     implementation("org.springframework.modulith:spring-modulith-starter-core")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")

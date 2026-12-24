@@ -192,6 +192,74 @@ services:
       retries: 30
     mem_limit: 512m
 
+  # The apps. The AI worker joins in phase 3, when it gets its first job.
+  api:
+    <<: *defaults
+    profiles: [apps]
+    build: ../backend
+    environment:
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://collector:4318/v1/traces
+      MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: "true"
+      MANAGEMENT_OTLP_METRICS_EXPORT_URL: http://collector:4318/v1/metrics
+      MANAGEMENT_OTLP_METRICS_EXPORT_STEP: 10s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    ports:
+      - 127.0.0.1:${API_PORT:-8180}:8180
+    healthcheck:
+      # The image has no curl.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8180 &&
+          printf 'GET /actuator/health HTTP/1.0\r\n\r\n' >&3 && grep -q '"status":"UP"' <&3
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+  capture:
+    <<: *defaults
+    profiles: [apps]
+    build:
+      context: ../web
+      args:
+        APP: capture
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    ports:
+      - 127.0.0.1:${CAPTURE_PORT:-4310}:8080
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:8080/]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 64m
+
+  console:
+    <<: *defaults
+    profiles: [apps]
+    build:
+      context: ../web
+      args:
+        APP: console
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    ports:
+      - 127.0.0.1:${CONSOLE_PORT:-4320}:8080
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:8080/]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 64m
+
 volumes:
   grafana:
   loki:

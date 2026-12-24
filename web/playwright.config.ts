@@ -17,5 +17,5 @@ export default defineConfig({
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
     { name: 'phone', use: { ...devices['Pixel 7'], channel: 'chrome' } },
   ],
-  webServer: [serve('capture', 4311), serve('console', 4321)],
+  webServer: process.env['CAPTURE_URL'] ? [] : [serve('capture', 4311), serve('console', 4321)],
 });
