@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +21,9 @@ import org.springframework.context.annotation.Import;
 @Import(TestDatabase.class)
 class TenantIsolationTests {
 
+    private static final String ADD_SITE =
+            "INSERT INTO site (tenant_id, name, time_zone) VALUES (?, ?, 'Asia/Colombo')";
+
     private final UUID tenantA = UUID.randomUUID();
     private final UUID tenantB = UUID.randomUUID();
     private Connection app;
@@ -31,10 +34,8 @@ class TenantIsolationTests {
             migrator.setAutoCommit(false);
             for (UUID tenant : new UUID[] {tenantA, tenantB}) {
                 actAs(migrator, tenant);
-                run(
-                        migrator,
-                        "INSERT INTO tenant (tenant_id, name) VALUES ('" + tenant + "', 'T')");
-                run(migrator, addSite(tenant, "Airport"));
+                run(migrator, "INSERT INTO tenant (tenant_id, name) VALUES (?, 'T')", tenant);
+                run(migrator, ADD_SITE, tenant, "Airport");
                 migrator.commit();
             }
         }
@@ -51,7 +52,7 @@ class TenantIsolationTests {
     void withoutATenantNothingIsVisible() throws SQLException {
         assertThat(count(app, "tenant")).isZero();
         assertThat(count(app, "site")).isZero();
-        assertThatThrownBy(() -> run(app, addSite(tenantA, "New")))
+        assertThatThrownBy(() -> run(app, ADD_SITE, tenantA, "New"))
                 .hasMessageContaining("row-level security");
     }
 
@@ -61,16 +62,15 @@ class TenantIsolationTests {
 
         assertThat(count(app, "tenant")).isEqualTo(1);
         assertThat(count(app, "site")).isEqualTo(1);
-        assertThat(count(app, "site WHERE tenant_id = '" + tenantB + "'")).isZero();
+        assertThat(count(app, "site WHERE tenant_id = ?", tenantB)).isZero();
     }
 
     @Test
     void aTenantCannotChangeAnotherTenantsRows() throws SQLException {
         actAs(app, tenantA);
 
-        assertThat(run(app, "UPDATE site SET name = 'x' WHERE tenant_id = '" + tenantB + "'"))
-                .isZero();
-        assertThatThrownBy(() -> run(app, addSite(tenantB, "New")))
+        assertThat(run(app, "UPDATE site SET name = 'x' WHERE tenant_id = ?", tenantB)).isZero();
+        assertThatThrownBy(() -> run(app, ADD_SITE, tenantB, "New"))
                 .hasMessageContaining("row-level security");
         app.rollback();
 
@@ -92,7 +92,7 @@ class TenantIsolationTests {
         // Both tenants already have an "Airport".
         actAs(app, tenantA);
 
-        assertThatThrownBy(() -> run(app, addSite(tenantA, "AIRPORT")))
+        assertThatThrownBy(() -> run(app, ADD_SITE, tenantA, "AIRPORT"))
                 .hasMessageContaining("site_name_key");
     }
 
@@ -134,29 +134,34 @@ class TenantIsolationTests {
         }
     }
 
-    private static String addSite(UUID tenant, String name) {
-        return "INSERT INTO site (tenant_id, name, time_zone) VALUES ('%s', '%s', 'Asia/Colombo')"
-                .formatted(tenant, name);
-    }
-
     private static void actAs(Connection connection, UUID tenant) throws SQLException {
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("SELECT set_config('app.tenant_id', '" + tenant + "', true)");
-        }
+        run(connection, "SELECT set_config('app.tenant_id', ?, true)", tenant.toString());
     }
 
-    private static int run(Connection connection, String sql) throws SQLException {
-        try (Statement statement = connection.createStatement()) {
-            statement.execute(sql);
+    private static int run(Connection connection, String sql, Object... values)
+            throws SQLException {
+        try (PreparedStatement statement = prepare(connection, sql, values)) {
+            statement.execute();
             return statement.getUpdateCount();
         }
     }
 
-    private static int count(Connection connection, String from) throws SQLException {
-        try (Statement statement = connection.createStatement();
-                ResultSet rows = statement.executeQuery("SELECT count(*) FROM " + from)) {
+    private static int count(Connection connection, String from, Object... values)
+            throws SQLException {
+        try (PreparedStatement statement =
+                        prepare(connection, "SELECT count(*) FROM " + from, values);
+                ResultSet rows = statement.executeQuery()) {
             rows.next();
             return rows.getInt(1);
         }
+    }
+
+    private static PreparedStatement prepare(Connection connection, String sql, Object... values)
+            throws SQLException {
+        PreparedStatement statement = connection.prepareStatement(sql);
+        for (int i = 0; i < values.length; i++) {
+            statement.setObject(i + 1, values[i]);
+        }
+        return statement;
     }
 }
