@@ -17,7 +17,7 @@ Needs Docker and Python 3.11 or newer. The first start creates random passwords 
 `infra/.env`, which Git ignores.
 
 ```bash
-scripts/dev.sh up      # PostgreSQL, RabbitMQ and S3 storage
+scripts/dev.sh up      # PostgreSQL, RabbitMQ, S3 storage and Keycloak
 scripts/dev.sh test    # check that they behave as the product needs
 scripts/dev.sh down    # stop, keep the data
 scripts/dev.sh reset   # stop and delete the data
@@ -29,6 +29,11 @@ scripts/dev.sh reset   # stop and delete the data
 | RabbitMQ | 127.0.0.1:5682 | `RABBITMQ_PORT` |
 | RabbitMQ page | http://127.0.0.1:15682 | `RABBITMQ_UI_PORT` |
 | Storage (S3) | http://127.0.0.1:8343 | `STORAGE_PORT` |
+| Keycloak | http://127.0.0.1:8190 | `KEYCLOAK_PORT` |
+
+Example logins are `admin-a` and `reviewer-a` for one tenant, and `reviewer-b` for
+another. They share the password `DEV_USER_PASSWORD` in `infra/.env`. The realm file is
+read only when Keycloak's database is new, so run `reset` after changing it.
 
 ## Backend
 

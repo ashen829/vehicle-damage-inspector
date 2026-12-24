@@ -1,0 +1,204 @@
+{
+  "realm": "inspector",
+  "enabled": true,
+  "displayName": "Vehicle Inspection (development)",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "eventsEnabled": true,
+  "adminEventsEnabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "tenant_admin",
+        "description": "Manages one tenant's sites, staff and settings"
+      },
+      {
+        "name": "inspector",
+        "description": "Captures inspections"
+      },
+      {
+        "name": "reviewer",
+        "description": "Decides claims"
+      },
+      {
+        "name": "auditor",
+        "description": "Reads records and the audit log"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "console",
+      "name": "Operations console",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "http://127.0.0.1:4320/*"
+      ],
+      "webOrigins": [
+        "http://127.0.0.1:4320"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:4320/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "tenant",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "tenant_id",
+            "claim.name": "tenant_id",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "inspector-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "dev-tenant-a",
+      "name": "Example API client of tenant A",
+      "publicClient": false,
+      "secret": "${DEV_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "tenant",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "tenant_id",
+            "claim.value": "01980000-0000-7000-8000-00000000000a",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "inspector-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin-a",
+      "enabled": true,
+      "email": "admin-a@example.invalid",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Example",
+      "attributes": {
+        "tenant_id": [
+          "01980000-0000-7000-8000-00000000000a"
+        ]
+      },
+      "realmRoles": [
+        "default-roles-inspector",
+        "tenant_admin"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "reviewer-a",
+      "enabled": true,
+      "email": "reviewer-a@example.invalid",
+      "emailVerified": true,
+      "firstName": "Reviewer",
+      "lastName": "Example",
+      "attributes": {
+        "tenant_id": [
+          "01980000-0000-7000-8000-00000000000a"
+        ]
+      },
+      "realmRoles": [
+        "default-roles-inspector",
+        "reviewer"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "reviewer-b",
+      "enabled": true,
+      "email": "reviewer-b@example.invalid",
+      "emailVerified": true,
+      "firstName": "Reviewer",
+      "lastName": "Example",
+      "attributes": {
+        "tenant_id": [
+          "01980000-0000-7000-8000-00000000000b"
+        ]
+      },
+      "realmRoles": [
+        "default-roles-inspector",
+        "reviewer"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"validations\": {\"length\": {\"min\": 3, \"max\": 255}, \"username-prohibited-characters\": {}}, \"multivalued\": false}, {\"name\": \"email\", \"displayName\": \"${email}\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"multivalued\": false, \"required\": {\"roles\": [\"admin\", \"user\"]}}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"multivalued\": false, \"required\": {\"roles\": [\"admin\", \"user\"]}}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"multivalued\": false, \"required\": {\"roles\": [\"admin\", \"user\"]}}, {\"name\": \"tenant_id\", \"displayName\": \"Tenant\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"validations\": {\"pattern\": {\"pattern\": \"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$\", \"error-message\": \"Not a tenant ID\"}}, \"multivalued\": false, \"required\": {\"roles\": [\"admin\"]}}]}"
+          ]
+        }
+      }
+    ]
+  }
+}

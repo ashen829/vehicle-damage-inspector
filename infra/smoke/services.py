@@ -1,7 +1,4 @@
-"""Checks that the running local stack behaves the way the product relies on.
-
-Uses only the Python standard library. Start the stack first with scripts/dev.sh up.
-"""
+"""Checks PostgreSQL, RabbitMQ and storage."""
 
 import base64
 import concurrent.futures
@@ -10,43 +7,11 @@ import hashlib
 import hmac
 import json
 import subprocess
-import sys
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 import uuid
-from pathlib import Path
 
-INFRA = Path(__file__).parent
-ENV = dict(
-    line.split("=", 1)
-    for line in (INFRA / ".env").read_text().splitlines()
-    if "=" in line and not line.startswith("#")
-)
-failures = []
-
-
-def check(name, passed, detail=""):
-    print(f"{'ok   ' if passed else 'WRONG'} {name}" + ("" if passed else f": {detail}"))
-    if not passed:
-        failures.append(name)
-
-
-def http(method, url, body=None, headers=None):
-    request = urllib.request.Request(url, data=body, method=method, headers=headers or {})
-    try:
-        with urllib.request.urlopen(request, timeout=10) as response:
-            return response.status, response.read()
-    except urllib.error.HTTPError as error:
-        return error.code, error.read()
-
-
-def port(service, inside):
-    command = ["docker", "compose", "port", service, str(inside)]
-    result = subprocess.run(command, cwd=INFRA, capture_output=True, text=True, check=True)
-    return result.stdout.strip()
-
+from .common import ENV, INFRA, check, http, port
 
 def signed_url(method, key, headers=None, expires=60, age=0):
     """Create an AWS Signature Version 4 URL. The given headers become part of the signature."""
@@ -180,10 +145,3 @@ def check_database():
     command = ["docker", "compose", "exec", "-T", "postgres", "psql", "-U", "postgres", "-Atc", sql]
     result = subprocess.run(command, cwd=INFRA, capture_output=True, text=True, check=False)
     check("PostgreSQL 18 answers in UTC", result.stdout.strip() == "18|UTC", result.stdout + result.stderr)
-
-
-for run in (check_database, check_queue, check_storage):
-    run()
-if failures:
-    sys.exit(f"{len(failures)} failed")
-print("The local stack behaves as expected")
