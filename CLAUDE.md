@@ -29,6 +29,11 @@ The full plan is docs/PLAN.md. Read the sections your task touches first.
 - Backend, fix style: `./gradlew spotlessApply`
 - Backend, one test: `./gradlew test --tests '*ModuleBoundaryTests'`
 - Backend, run: `./gradlew bootRun`, then open http://127.0.0.1:8180/actuator/health
+- Web, first time: `cd web && nvm install && npm ci`
+- Web, all checks: `npm run check`
+- Web, fix style: `npm run format`
+- Web, one test: `npx ng test console --watch=false` (or `capture`, `ui`)
+- Web, run: `npm run start:capture` on port 4310, `npm run start:console` on port 4320
 - Full stack: comes with the Compose pull requests in phase 0.
 
 ## Git

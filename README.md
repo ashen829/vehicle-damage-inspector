@@ -3,7 +3,8 @@
 Multi-tenant service that photographs a vehicle at pickup and return, finds
 scratches and dents, shows what is new, and produces a signed report.
 
-Status: phase 0, foundation. The backend starts but has no features yet.
+Status: phase 0, foundation. The backend and both web apps start
+but have no features yet.
 
 - [Build plan](docs/PLAN.md)
 - [Working rules](CLAUDE.md)
@@ -21,6 +22,22 @@ cd backend
 ```
 
 Set `SERVER_PORT` to use another port.
+
+## Web
+
+Needs Node 26, for example through `nvm`, and Chrome for the browser tests.
+
+```bash
+cd web
+nvm install             # reads .nvmrc
+npm ci
+npm run check           # format, lint, test, build and browser tests
+npm run start:capture   # http://127.0.0.1:4310
+npm run start:console   # http://127.0.0.1:4320
+```
+
+Capture works offline only in a production build. The apps may import shared code
+from `libs/` through `@vehicle-inspector/ui`, but never from each other.
 
 ## Checks
 
