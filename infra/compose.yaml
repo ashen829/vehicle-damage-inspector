@@ -121,7 +121,82 @@ services:
       start_period: 30s
     mem_limit: 1g
 
+  # Monitoring. These three Grafana tools are AGPL: run them unmodified, see decision record 4.
+  # Images without a shell cannot check their own health, so scripts/dev.sh test does it.
+  collector:
+    <<: *defaults
+    image: otel/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
+    command: [--config=/etc/collector.yaml]
+    ports:
+      - 127.0.0.1:${OTLP_PORT:-4328}:4318
+    volumes:
+      - ./monitoring/collector.yaml:/etc/collector.yaml:ro
+    mem_limit: 200m
+
+  prometheus:
+    <<: *defaults
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-otlp-receiver
+    volumes:
+      - prometheus:/prometheus
+      - ./monitoring/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:9090/-/ready]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 384m
+
+  loki:
+    <<: *defaults
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+    command: [-config.file=/etc/loki/config.yaml]
+    volumes:
+      - loki:/loki
+      - ./monitoring/loki.yaml:/etc/loki/config.yaml:ro
+    mem_limit: 384m
+
+  tempo:
+    <<: *defaults
+    image: grafana/tempo:3.1.2@sha256:9864b014568ad47fb5e8aab0a7b177c93fd4c0de73d80b2d7375a17cf0b0a731
+    command: [-config.file=/etc/tempo.yaml]
+    volumes:
+      - tempo:/var/tempo
+      - ./monitoring/tempo.yaml:/etc/tempo.yaml:ro
+    mem_limit: 384m
+
+  grafana:
+    <<: *defaults
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?run scripts/dev.sh}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_LOG_LEVEL: warn
+    ports:
+      - 127.0.0.1:${GRAFANA_PORT:-3010}:3000
+    volumes:
+      - grafana:/var/lib/grafana
+      - ./monitoring/grafana/datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:3000/api/health]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 512m
+
 volumes:
+  grafana:
+  loki:
   postgres:
+  prometheus:
   rabbitmq:
   storage:
+  tempo:
