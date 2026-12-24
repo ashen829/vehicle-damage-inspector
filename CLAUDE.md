@@ -37,7 +37,8 @@ The full plan is docs/PLAN.md. Read the sections your task touches first.
 - Worker, all checks: `ai/worker/check.sh`
 - Worker, fix style: `cd ai/worker && uv run ruff format . && uv run ruff check --fix .`
 - Worker, one test: `uv run pytest -k hash`
-- Full stack: comes with the Compose pull requests in phase 0.
+- Local services: `scripts/dev.sh up`, then `scripts/dev.sh test`. Stop with `down`.
+- Full stack: the apps join in PR 10.
 
 ## Git
 - Branch per task, Conventional Commits, pull request to main.

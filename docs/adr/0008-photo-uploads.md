@@ -12,4 +12,6 @@ Phones upload straight to storage, so the API never sees the bytes arrive. A sig
 - The accepted original is kept byte for byte. Re-encoding and metadata removal apply only to copies.
 
 ## Consequences
-The evidence claim is "unchanged since the server accepted it". PR 7 must prove that SeaweedFS enforces the checksum and the overwrite block. If it does not, uploads go to a temporary area and the server copies accepted files to a locked one.
+The evidence claim is "unchanged since the server accepted it".
+
+**Confirmed on 24 December 2026:** SeaweedFS 4.59 enforces the checksum, the size and the overwrite block, also when uploads race. `infra/smoke.py` checks this in CI. Run the same checks against any other storage service before using it. If one fails, uploads must go to a temporary area and the server copies accepted files to a locked one.

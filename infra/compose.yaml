@@ -1,0 +1,88 @@
+# Local development stack. Start it with scripts/dev.sh, which creates infra/.env.
+name: vehicle-inspector
+
+x-defaults: &defaults
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  postgres:
+    <<: *defaults
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/dev.sh}
+      POSTGRES_DB: inspector
+      POSTGRES_INITDB_ARGS: --data-checksums --auth-host=scram-sha-256
+      TZ: UTC
+    ports:
+      - 127.0.0.1:${POSTGRES_PORT:-5440}:5432
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, inspector]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+  rabbitmq:
+    <<: *defaults
+    image: rabbitmq:4.4.2-management-alpine@sha256:6d46b6db6905068152b2930d3301ec7a8ab5ed4b287e2c8f57f23c86a338cd5a
+    # A fixed name keeps the queues when the container is recreated.
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: inspector
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?run scripts/dev.sh}
+    ports:
+      - 127.0.0.1:${RABBITMQ_PORT:-5682}:5672
+      - 127.0.0.1:${RABBITMQ_UI_PORT:-15682}:15672
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/50-inspector.conf:ro
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_port_connectivity]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    mem_limit: 512m
+
+  storage:
+    <<: *defaults
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+    # Only the S3 port is published. Usage reporting to the makers is off.
+    command:
+      - mini
+      - -dir=/data
+      - -bucket=originals
+      - -master.telemetry=false
+      - -admin.ui=false
+      - -webdav=false
+      - -s3.autoCreateBucket=false
+      - -s3.port.iceberg=0
+      - -s3.port.lance=0
+    environment:
+      AWS_ACCESS_KEY_ID: inspector
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY:?run scripts/dev.sh}
+    ports:
+      - 127.0.0.1:${STORAGE_PORT:-8343}:8333
+    volumes:
+      - storage:/data
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:8333/healthz]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+volumes:
+  postgres:
+  rabbitmq:
+  storage:
