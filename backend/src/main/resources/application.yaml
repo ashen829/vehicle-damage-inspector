@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: vehicle-inspector
+
+server:
+  # Local only by default. Containers set SERVER_ADDRESS to listen more widely.
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8180}
+
+management:
+  endpoints:
+    web:
+      discovery:
+        enabled: false
+      exposure:
+        include: health
