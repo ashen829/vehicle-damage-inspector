@@ -11,6 +11,10 @@ ARG APP
 RUN npx ng build "$APP"
 
 FROM nginxinc/nginx-unprivileged:1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
+# The base image can be older than the newest security fixes.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 ARG APP
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /build/dist/$APP/browser /usr/share/nginx/html

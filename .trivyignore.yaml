@@ -1,0 +1,6 @@
+# Accepted findings. Each needs a reason and an end date, for example:
+# vulnerabilities:
+#   - id: CVE-2026-00000
+#     statement: The affected function is not used.
+#     expired_at: 2027-01-31
+vulnerabilities: []
