@@ -34,6 +34,9 @@ The full plan is docs/PLAN.md. Read the sections your task touches first.
 - Web, fix style: `npm run format`
 - Web, one test: `npx ng test console --watch=false` (or `capture`, `ui`)
 - Web, run: `npm run start:capture` on port 4310, `npm run start:console` on port 4320
+- Worker, all checks: `ai/worker/check.sh`
+- Worker, fix style: `cd ai/worker && uv run ruff format . && uv run ruff check --fix .`
+- Worker, one test: `uv run pytest -k hash`
 - Full stack: comes with the Compose pull requests in phase 0.
 
 ## Git
