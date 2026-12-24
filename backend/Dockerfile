@@ -2,7 +2,11 @@ FROM eclipse-temurin:25.0.5.1_2-jdk-noble@sha256:4b8048a40721206a8880e8cd3a6a699
 WORKDIR /build
 COPY gradlew gradle.properties settings.gradle.kts build.gradle.kts ./
 COPY gradle gradle
-RUN ./gradlew --no-daemon --quiet dependencies --configuration runtimeClasspath >/dev/null
+# Maven Central sometimes refuses shared build machines for a short while.
+RUN for pause in 20 60 0; do \
+    ./gradlew --no-daemon --quiet dependencies --configuration runtimeClasspath >/dev/null && exit 0; \
+    sleep "$pause"; \
+  done; exit 1
 COPY src/main src/main
 # Tests and style run in CI. This stage only packages.
 RUN ./gradlew --no-daemon --quiet bootJar -x spotlessCheck \
