@@ -15,7 +15,7 @@ create_secrets() {
   local name
   for name in POSTGRES_PASSWORD RABBITMQ_PASSWORD STORAGE_SECRET_KEY \
     KEYCLOAK_DB_PASSWORD KEYCLOAK_ADMIN_PASSWORD DEV_USER_PASSWORD DEV_CLIENT_SECRET \
-    GRAFANA_PASSWORD; do
+    GRAFANA_PASSWORD MIGRATOR_DB_PASSWORD APP_DB_PASSWORD; do
     grep -q "^$name=" .env || echo "$name=$(openssl rand -hex 24)" >>.env
   done
 }

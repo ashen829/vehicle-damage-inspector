@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     java
     id("org.springframework.boot") version "4.2.1"
@@ -22,10 +24,15 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
+    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.springframework.modulith:spring-modulith-starter-core")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
+    runtimeOnly("org.postgresql:postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.modulith:spring-modulith-starter-test")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -39,6 +46,20 @@ tasks.test {
     testLogging {
         events("passed", "skipped", "failed")
     }
+}
+
+// Running from the source uses the local stack's settings, and updates its tables.
+tasks.bootRun {
+    val local = Properties()
+    file("../infra/.env").takeIf { it.exists() }?.reader()?.use(local::load)
+    val databasePort = local.getProperty("POSTGRES_PORT", "5440")
+    environment("SPRING_DATASOURCE_URL", "jdbc:postgresql://127.0.0.1:$databasePort/inspector")
+    environment("SPRING_DATASOURCE_PASSWORD", local.getProperty("APP_DB_PASSWORD", ""))
+    environment("SPRING_FLYWAY_ENABLED", "true")
+    environment("SPRING_FLYWAY_USER", "inspector_migrator")
+    environment("SPRING_FLYWAY_PASSWORD", local.getProperty("MIGRATOR_DB_PASSWORD", ""))
+    val port = providers.environmentVariable("SERVER_PORT")
+    environment("SERVER_PORT", port.getOrElse(local.getProperty("API_PORT", "8180")))
 }
 
 spotless {

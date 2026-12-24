@@ -145,3 +145,23 @@ def check_database():
     command = ["docker", "compose", "exec", "-T", "postgres", "psql", "-U", "postgres", "-Atc", sql]
     result = subprocess.run(command, cwd=INFRA, capture_output=True, text=True, check=False)
     check("PostgreSQL 18 answers in UTC", result.stdout.strip() == "18|UTC", result.stdout + result.stderr)
+
+
+def check_tables():
+    """The rules themselves are tested in the backend. This checks the running database."""
+    command = ["docker", "compose", "exec", "-T", "-e", f"PGPASSWORD={ENV['APP_DB_PASSWORD']}",
+               "postgres", "psql", "-h", "127.0.0.1", "-U", "inspector_app", "-d", "inspector", "-Atc"]
+
+    def run(sql):
+        return subprocess.run([*command, sql], cwd=INFRA, capture_output=True, text=True, check=False)
+
+    result = run("select count(*) from site")
+    check("the API's login sees nothing without a tenant", result.stdout.strip() == "0",
+          result.stdout + result.stderr)
+    result = run("alter table site disable row level security")
+    check("the API's login cannot switch off row security", "must be owner" in result.stderr,
+          result.stdout + result.stderr)
+    command = ["docker", "compose", "exec", "-T", "api", "env"]
+    settings = subprocess.run(command, cwd=INFRA, capture_output=True, text=True, check=False).stdout
+    check("the API does not hold the migration password",
+          "SPRING_DATASOURCE" in settings and ENV["MIGRATOR_DB_PASSWORD"] not in settings)
