@@ -39,6 +39,7 @@ The full plan is docs/PLAN.md. Read the sections your task touches first.
 - Worker, one test: `uv run pytest -k hash`
 - Full stack: `scripts/dev.sh up`, check it with `scripts/dev.sh test`, stop with `scripts/dev.sh down`
 - Only the services, to run apps from the source: `scripts/dev.sh services`
+- Security scans, needs trivy: `scripts/scan.sh dependencies web ai/worker`. CI also scans images and licences.
 
 ## Git
 - Branch per task, Conventional Commits, pull request to main.

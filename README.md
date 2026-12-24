@@ -95,5 +95,9 @@ scripts/check-commits.sh origin/main..HEAD   # Conventional Commits
 gitleaks git --redact .                      # secrets
 ```
 
+The `Security` workflow scans packages, images, licences and code on every pull request
+and every Monday. A high or critical hole fails the build if a fix exists. If a finding
+cannot be fixed yet, accept it in `.trivyignore.yaml` with a reason and an end date.
+
 The file check reads the whole history, so deleting a blocked file in a later
 commit is not enough. Remove it from the branch history before pushing.
