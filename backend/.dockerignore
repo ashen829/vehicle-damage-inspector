@@ -1,0 +1,6 @@
+*
+!gradle
+!gradlew
+!gradle.properties
+!*.gradle.kts
+!src/main

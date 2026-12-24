@@ -1,0 +1,9 @@
+*
+!apps
+!libs
+!angular.json
+!tsconfig.json
+!package.json
+!package-lock.json
+!.npmrc
+!nginx.conf

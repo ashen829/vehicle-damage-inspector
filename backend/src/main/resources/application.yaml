@@ -14,3 +14,8 @@ management:
         enabled: false
       exposure:
         include: health
+  # Nothing is sent unless a collector is set. The Compose stack sets one.
+  otlp:
+    metrics:
+      export:
+        enabled: false

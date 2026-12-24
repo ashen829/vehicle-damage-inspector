@@ -1,9 +1,13 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+// Set these to test running containers instead of a local build.
+const captureUrl = process.env['CAPTURE_URL'] ?? 'http://127.0.0.1:4311/';
+const consoleUrl = process.env['CONSOLE_URL'] ?? 'http://127.0.0.1:4321/';
+
 const apps = [
-  { url: 'http://127.0.0.1:4311/', title: 'Vehicle Inspection' },
-  { url: 'http://127.0.0.1:4321/', title: 'Inspection Console' },
+  { url: captureUrl, title: 'Vehicle Inspection' },
+  { url: consoleUrl, title: 'Inspection Console' },
 ];
 
 for (const { url, title } of apps) {
@@ -28,7 +32,7 @@ for (const { url, title } of apps) {
 }
 
 test('Vehicle Inspection reloads offline', async ({ page, context }) => {
-  await page.goto('http://127.0.0.1:4311/');
+  await page.goto(captureUrl);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await page.reload();
   await expect

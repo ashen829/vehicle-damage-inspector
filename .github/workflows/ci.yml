@@ -133,17 +133,30 @@ jobs:
   stack:
     name: Stack
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Start the local stack
+      - name: Start everything with one command
         run: scripts/dev.sh up
 
       - name: Check how it behaves
         run: scripts/dev.sh test
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Browser tests against the containers
+        working-directory: web
+        env:
+          CAPTURE_URL: http://127.0.0.1:4310/
+          CONSOLE_URL: http://127.0.0.1:4320/
+        run: npm ci && npm run e2e
 
       - name: Show logs after a failure
         if: failure()

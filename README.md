@@ -11,20 +11,25 @@ but have no features yet. The AI worker can only load a model file.
 - [Decision records](docs/adr/README.md)
 - [Data collection](docs/data/README.md)
 
-## Local services
+## Run everything
 
-Needs Docker and Python 3.11 or newer. The first start creates random passwords in
-`infra/.env`, which Git ignores.
+Needs Docker with about 6 GB of memory, and Python 3.11 or newer for the checks. The
+first start downloads about 2 GB and creates random passwords in `infra/.env`, which Git
+ignores.
 
 ```bash
-scripts/dev.sh up      # services, login and monitoring
-scripts/dev.sh test    # check that they behave as the product needs
-scripts/dev.sh down    # stop, keep the data
-scripts/dev.sh reset   # stop and delete the data
+scripts/dev.sh up         # build and start everything
+scripts/dev.sh test       # check that it behaves as the product needs
+scripts/dev.sh services   # everything except our own apps, to run those from the source
+scripts/dev.sh down       # stop, keep the data
+scripts/dev.sh reset      # stop and delete the data
 ```
 
 | Service | Address | Change it in `infra/.env` |
 | --- | --- | --- |
+| Capture app | http://127.0.0.1:4310 | `CAPTURE_PORT` |
+| Console | http://127.0.0.1:4320 | `CONSOLE_PORT` |
+| API | http://127.0.0.1:8180/actuator/health | `API_PORT` |
 | PostgreSQL | 127.0.0.1:5440 | `POSTGRES_PORT` |
 | RabbitMQ | 127.0.0.1:5682 | `RABBITMQ_PORT` |
 | RabbitMQ page | http://127.0.0.1:15682 | `RABBITMQ_UI_PORT` |

@@ -5,7 +5,7 @@ One page per decision. A record is not rewritten once accepted: a new record rep
 | # | Decision | Status |
 | --- | --- | --- |
 | [1](0001-system-shape.md) | System shape | Accepted |
-| [2](0002-platform-versions.md) | Platform versions | Provisional until PRs 4 to 10 run them |
+| [2](0002-platform-versions.md) | Platform versions | Accepted, Flyway still to be proven in phase 1 |
 | [3](0003-infrastructure.md) | Infrastructure | Accepted, production hosting open |
 | [4](0004-licences.md) | Licences | Accepted |
 | [5](0005-public-repository.md) | Public repository | Accepted |
