@@ -11,7 +11,7 @@ One page per decision. A record is not rewritten once accepted: a new record rep
 | [5](0005-public-repository.md) | Public repository | Accepted |
 | [6](0006-tenant-isolation.md) | Tenant isolation | Accepted |
 | [7](0007-login-and-links.md) | Login and links | Accepted |
-| [8](0008-photo-uploads.md) | Photo uploads | Provisional until PR 7 tests storage |
+| [8](0008-photo-uploads.md) | Photo uploads | Accepted |
 | [9](0009-sealed-data.md) | Sealed data | Accepted, needs legal review |
 | [10](0010-claim-rules.md) | Claim rules | Accepted, needs legal review |
 | [11](0011-ai-rollout.md) | AI rollout | Accepted |

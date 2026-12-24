@@ -11,6 +11,25 @@ but have no features yet. The AI worker can only load a model file.
 - [Decision records](docs/adr/README.md)
 - [Data collection](docs/data/README.md)
 
+## Local services
+
+Needs Docker and Python 3.11 or newer. The first start creates random passwords in
+`infra/.env`, which Git ignores.
+
+```bash
+scripts/dev.sh up      # PostgreSQL, RabbitMQ and S3 storage
+scripts/dev.sh test    # check that they behave as the product needs
+scripts/dev.sh down    # stop, keep the data
+scripts/dev.sh reset   # stop and delete the data
+```
+
+| Service | Address | Change it in `infra/.env` |
+| --- | --- | --- |
+| PostgreSQL | 127.0.0.1:5440 | `POSTGRES_PORT` |
+| RabbitMQ | 127.0.0.1:5682 | `RABBITMQ_PORT` |
+| RabbitMQ page | http://127.0.0.1:15682 | `RABBITMQ_UI_PORT` |
+| Storage (S3) | http://127.0.0.1:8343 | `STORAGE_PORT` |
+
 ## Backend
 
 Needs Java 25 installed. Gradle finds it even if your default Java is older.
