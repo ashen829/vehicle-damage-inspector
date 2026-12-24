@@ -38,7 +38,7 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Lint scripts
-        run: shellcheck scripts/*.sh ai/worker/check.sh
+        run: shellcheck scripts/*.sh ai/worker/check.sh infra/postgres/*.sh
 
       - name: Test the checks
         env:
