@@ -4,7 +4,7 @@ Multi-tenant service that photographs a vehicle at pickup and return, finds
 scratches and dents, shows what is new, and produces a signed report.
 
 Status: phase 0, foundation. The backend and both web apps start
-but have no features yet.
+but have no features yet. The AI worker can only load a model file.
 
 - [Build plan](docs/PLAN.md)
 - [Working rules](CLAUDE.md)
@@ -38,6 +38,16 @@ npm run start:console   # http://127.0.0.1:4320
 
 Capture works offline only in a production build. The apps may import shared code
 from `libs/` through `@vehicle-inspector/ui`, but never from each other.
+
+## AI worker
+
+Needs [uv](https://docs.astral.sh/uv/) 0.14, which installs Python 3.14 itself.
+
+```bash
+ai/worker/check.sh   # format, lint, types and tests
+```
+
+Models load only from `.onnx` files whose SHA-256 matches the approved one.
 
 ## Checks
 
