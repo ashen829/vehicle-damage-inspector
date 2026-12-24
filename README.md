@@ -10,6 +10,8 @@ but have no features yet. The AI worker can only load a model file.
 - [Working rules](CLAUDE.md)
 - [Decision records](docs/adr/README.md)
 - [Data collection](docs/data/README.md)
+- [Threat model](docs/threat-model.md)
+- [Privacy assessment](docs/privacy-assessment.md), draft
 
 ## Run everything
 
