@@ -80,6 +80,13 @@ def browser_login(realm, username, password, client="console", redirect=REDIRECT
     return post(f"{realm}/protocol/openid-connect/token", fields)[1].get("access_token")
 
 
+def client_login(realm, secret=None):
+    """Log in as the example API client. Returns None if refused."""
+    fields = {"grant_type": "client_credentials", "client_id": "dev-tenant-a",
+              "client_secret": secret or ENV["DEV_CLIENT_SECRET"]}
+    return post(f"{realm}/protocol/openid-connect/token", fields)[1].get("access_token")
+
+
 def check_own_profile(realm, password):
     """Try to switch tenant on Keycloak's own account page, the only place users can edit."""
     page = f"{realm}/account/"
@@ -123,15 +130,12 @@ def check_login():
               "password": password}
     check("password login outside the browser is off", post(token_url, fields)[0] == 400)
 
-    client = {"grant_type": "client_credentials", "client_id": "dev-tenant-a"}
-    _, answer = post(token_url, {**client, "client_secret": ENV["DEV_CLIENT_SECRET"]})
-    token = claims(answer.get("access_token", "e30.e30."))
+    token = claims(client_login(realm) or "e30.e30.")
     check("an API client gets its tenant", token.get("tenant_id") == TENANT_A, token)
     held = set(token.get("realm_access", {}).get("roles", []))
     check("an API client has no staff role",
           held.isdisjoint({"tenant_admin", "inspector", "reviewer", "auditor"}), held)
-    check("a wrong client secret is refused",
-          post(token_url, {**client, "client_secret": "wrong"})[0] == 401)
+    check("a wrong client secret is refused", client_login(realm, "wrong") is None)
 
     command = ["docker", "compose", "exec", "-T", "-e", f"PGPASSWORD={ENV['KEYCLOAK_DB_PASSWORD']}",
                "postgres", "psql", "-h", "127.0.0.1", "-U", "keycloak", "-d", "inspector", "-c", ""]

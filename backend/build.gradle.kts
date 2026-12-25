@@ -26,6 +26,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
+    implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
     implementation("org.springframework.modulith:spring-modulith-starter-core")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
@@ -58,6 +59,11 @@ tasks.bootRun {
     environment("SPRING_FLYWAY_ENABLED", "true")
     environment("SPRING_FLYWAY_USER", "inspector_migrator")
     environment("SPRING_FLYWAY_PASSWORD", local.getProperty("MIGRATOR_DB_PASSWORD", ""))
+    val keycloakPort = local.getProperty("KEYCLOAK_PORT", "8190")
+    environment(
+        "SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI",
+        "http://127.0.0.1:$keycloakPort/realms/inspector",
+    )
     val port = providers.environmentVariable("SERVER_PORT")
     environment("SERVER_PORT", port.getOrElse(local.getProperty("API_PORT", "8180")))
 }

@@ -9,6 +9,14 @@ spring:
     enabled: false
     default-schema: inspector
     clean-disabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # The issuer is the address that browsers use. The keys may come from an internal one.
+          issuer-uri: http://127.0.0.1:8190/realms/inspector
+          jwk-set-uri: ${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs
+          audiences: inspector-api
 
 server:
   # Local only by default. Containers set SERVER_ADDRESS to listen more widely.

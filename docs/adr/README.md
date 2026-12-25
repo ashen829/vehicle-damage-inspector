@@ -18,5 +18,6 @@ One page per decision. A record is not rewritten once accepted: a new record rep
 | [12](0012-pilot-gate.md) | Pilot gate | Accepted |
 | [13](0013-tenant-in-keycloak.md) | Tenant in Keycloak | Accepted |
 | [14](0014-database-logins.md) | Database logins | Accepted |
+| [15](0015-token-check-and-errors.md) | Token check and errors | Accepted |
 
 A new record has a title, date, and the sections Context, Decision and Consequences.
