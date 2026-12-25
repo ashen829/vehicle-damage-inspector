@@ -10,6 +10,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
@@ -29,6 +30,9 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.DefaultCsrfToken;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
@@ -71,8 +75,8 @@ class SecurityConfiguration {
         http.addFilterBefore(new ProblemFilter(problems), SecurityContextHolderFilter.class);
         http.sessionManagement(
                 sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-        // Protects logins kept in cookies. We accept only the token header.
-        http.csrf(AbstractHttpConfigurer::disable);
+        // Spring skips this check for requests with a login token, which another site cannot send.
+        http.csrf(csrf -> csrf.csrfTokenRepository(new NoCsrfTokens()));
         http.logout(AbstractHttpConfigurer::disable);
 
         SecurityFilterChain chain = http.build();
@@ -98,6 +102,28 @@ class SecurityConfiguration {
                     .toList();
         }
         return List.of();
+    }
+
+    /**
+     * Remembers no token, so no session or cookie is needed and only a login token gets through.
+     */
+    private static final class NoCsrfTokens implements CsrfTokenRepository {
+
+        @Override
+        public CsrfToken generateToken(HttpServletRequest request) {
+            return new DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", UUID.randomUUID().toString());
+        }
+
+        @Override
+        public void saveToken(
+                CsrfToken token, HttpServletRequest request, HttpServletResponse response) {
+            // Nothing to remember.
+        }
+
+        @Override
+        public CsrfToken loadToken(HttpServletRequest request) {
+            return null;
+        }
     }
 
     /** Gives errors in the login check itself, which runs before any controller, our format. */

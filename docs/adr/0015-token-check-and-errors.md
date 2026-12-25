@@ -7,6 +7,7 @@ Date: 2026-12-25
 
 ## Decision
 - The API checks signature, issuer, expiry, audience `inspector-api`, and that `tenant_id` is one complete UUID. A token that fails any of these gets 401. Only the health check works without a token.
+- Spring's CSRF protection stays on. It never refuses a request that carries a login token, because another website cannot send one. Any other request that could change data is refused. It remembers nothing, so the API needs no sessions or cookies.
 - One transaction manager sets the tenant as each transaction starts. No module sets it itself. If it cannot be set, the transaction does not start.
 - The issuer and the address of the keys are separate settings, because browsers reach Keycloak at another address than the API does.
 - The API fetches the keys when the first token arrives. It starts without Keycloak, and answers 503 while it cannot read them.

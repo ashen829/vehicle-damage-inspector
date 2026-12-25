@@ -17,6 +17,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -50,7 +51,16 @@ class Problems extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ResponseEntity<Object> notLoggedIn(AuthenticationException e) {
-        boolean sent = e instanceof OAuth2AuthenticationException;
+        return loginNeeded(e instanceof OAuth2AuthenticationException);
+    }
+
+    /** The check against forged requests refuses only those without a login token. */
+    @ExceptionHandler
+    ResponseEntity<Object> withoutToken(CsrfException e) {
+        return loginNeeded(false);
+    }
+
+    private static ResponseEntity<Object> loginNeeded(boolean sent) {
         return ResponseEntity.status(401)
                 .header("WWW-Authenticate", sent ? "Bearer error=\"invalid_token\"" : "Bearer")
                 .body(problem(401, sent ? "token_invalid" : "token_missing"));

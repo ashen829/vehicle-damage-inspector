@@ -157,6 +157,15 @@ class TokenCheckTests {
     }
 
     @Test
+    void protectionAgainstForgedRequestsIsOn() throws Exception {
+        // The health check needs no login, so only this protection can refuse the request.
+        assertProblem(
+                send(request("/actuator/health").POST(BodyPublishers.noBody())),
+                401,
+                "token_missing");
+    }
+
+    @Test
     void aTokenOutsideTheHeaderDoesNotCount() throws Exception {
         String token = TestTokens.token(tenantA);
 
@@ -230,6 +239,7 @@ class TokenCheckTests {
     @CsvSource({
         "GET, /unknown/KY-1234, 404, not_found",
         "GET, /error, 404, not_found",
+        "POST, /logout, 404, not_found",
         "DELETE, /test/roles, 405, method_not_allowed",
         "GET, /test/number?value=KY-1234, 400, invalid_request",
         "GET, /test/a;b=KY-1234, 400, invalid_request",
