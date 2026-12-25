@@ -25,10 +25,10 @@ The full plan is docs/PLAN.md. Read the sections your task touches first.
 
 ## Commands
 - Repository checks: `scripts/test-checks.sh` and `scripts/check-files.sh`
-- Backend, all checks: `cd backend && ./gradlew build`
+- Backend, all checks, needs Docker running: `cd backend && ./gradlew build`
 - Backend, fix style: `./gradlew spotlessApply`
 - Backend, one test: `./gradlew test --tests '*ModuleBoundaryTests'`
-- Backend, run: `./gradlew bootRun`, then open http://127.0.0.1:8180/actuator/health
+- Backend, run: `scripts/dev.sh services`, then `./gradlew bootRun` and open http://127.0.0.1:8180/actuator/health
 - Web, first time: `cd web && nvm install && npm ci`
 - Web, all checks: `npm run check`
 - Web, fix style: `npm run format`

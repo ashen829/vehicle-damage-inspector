@@ -1,0 +1,5 @@
+# Added to the main settings. Read early enough to decide that Flyway runs.
+spring:
+  flyway:
+    enabled: true
+    user: inspector_migrator

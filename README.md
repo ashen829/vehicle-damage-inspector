@@ -40,6 +40,13 @@ scripts/dev.sh reset      # stop and delete the data
 | Grafana | http://127.0.0.1:3010 | `GRAFANA_PORT` |
 | Telemetry (OTLP) | http://127.0.0.1:4328 | `OTLP_PORT` |
 
+A stack from before 24 December 2026 lacks the two database logins. Add them once, without
+losing data, then run `up` again:
+
+```bash
+scripts/dev.sh exec postgres sh /docker-entrypoint-initdb.d/20-inspector.sh
+```
+
 Grafana's login is `admin` with `GRAFANA_PASSWORD` from `infra/.env`. Logs, metrics and
 traces are kept for about 7 days.
 
@@ -49,7 +56,8 @@ read only when Keycloak's database is new, so run `reset` after changing it.
 
 ## Backend
 
-Needs Java 25 installed. Gradle finds it even if your default Java is older.
+Needs Java 25 installed. Gradle finds it even if your default Java is older. The tests
+start their own PostgreSQL, so Docker must be running.
 
 ```bash
 cd backend
@@ -57,7 +65,11 @@ cd backend
 ./gradlew bootRun   # http://127.0.0.1:8180/actuator/health
 ```
 
-Set `SERVER_PORT` to use another port.
+`bootRun` needs `scripts/dev.sh services` first. It updates the local tables, and uses
+`API_PORT` from `infra/.env` or `SERVER_PORT` for its port.
+
+Tables change only through new files in `src/main/resources/db/migration`. Never edit one
+that was merged. See [decision record 14](docs/adr/0014-database-logins.md).
 
 ## Web
 

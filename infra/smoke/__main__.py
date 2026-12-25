@@ -10,11 +10,12 @@ from .apps import check_apps
 from .common import failures
 from .login import check_login
 from .monitoring import check_monitoring
-from .services import check_database, check_queue, check_storage
+from .services import check_database, check_queue, check_storage, check_tables
 
 for run in (check_database, check_queue, check_storage, check_login, check_monitoring):
     run()
 if "apps" in os.environ.get("COMPOSE_PROFILES", ""):
+    check_tables()
     check_apps()
 if failures:
     sys.exit(f"{len(failures)} failed")

@@ -5,7 +5,7 @@ One page per decision. A record is not rewritten once accepted: a new record rep
 | # | Decision | Status |
 | --- | --- | --- |
 | [1](0001-system-shape.md) | System shape | Accepted |
-| [2](0002-platform-versions.md) | Platform versions | Accepted, Flyway still to be proven in phase 1 |
+| [2](0002-platform-versions.md) | Platform versions | Accepted |
 | [3](0003-infrastructure.md) | Infrastructure | Accepted, production hosting open |
 | [4](0004-licences.md) | Licences | Accepted |
 | [5](0005-public-repository.md) | Public repository | Accepted |
@@ -17,5 +17,6 @@ One page per decision. A record is not rewritten once accepted: a new record rep
 | [11](0011-ai-rollout.md) | AI rollout | Accepted |
 | [12](0012-pilot-gate.md) | Pilot gate | Accepted |
 | [13](0013-tenant-in-keycloak.md) | Tenant in Keycloak | Accepted |
+| [14](0014-database-logins.md) | Database logins | Accepted |
 
 A new record has a title, date, and the sections Context, Decision and Consequences.

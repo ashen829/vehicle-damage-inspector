@@ -1,6 +1,14 @@
 spring:
   application:
     name: vehicle-inspector
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5440/inspector
+    username: inspector_app
+  flyway:
+    # Off, because the API's login may not change tables. The migrate container does that.
+    enabled: false
+    default-schema: inspector
+    clean-disabled: true
 
 server:
   # Local only by default. Containers set SERVER_ADDRESS to listen more widely.
