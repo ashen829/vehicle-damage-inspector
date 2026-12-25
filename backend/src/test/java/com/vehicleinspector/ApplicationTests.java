@@ -7,7 +7,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import org.junit.jupiter.api.Test;
+import java.util.UUID;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,15 +15,21 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 
-@Import(TestDatabase.class)
+@Import({TestDatabase.class, TestTokens.class})
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class ApplicationTests {
 
     @LocalServerPort private int port;
 
-    @Test
-    void healthCheckAnswersUpWithoutDetails() throws Exception {
-        HttpResponse<String> response = get("/actuator/health");
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "/actuator/health",
+                "/actuator/health/liveness",
+                "/actuator/health/readiness"
+            })
+    void healthCheckAnswersUpWithoutDetails(String path) throws Exception {
+        HttpResponse<String> response = get(path, null);
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("\"status\":\"UP\"").doesNotContain("components");
@@ -41,14 +47,22 @@ class ApplicationTests {
                 "/actuator/modulith"
             })
     void otherManagementPagesAreNotReachable(String path) throws Exception {
-        assertThat(get(path).statusCode()).isEqualTo(404);
+        String admin = TestTokens.token(UUID.randomUUID(), "tenant_admin");
+
+        assertThat(get(path, null).statusCode()).isEqualTo(401);
+        // They do not exist, not even for someone who has logged in.
+        assertThat(get(path, admin).statusCode()).isEqualTo(404);
     }
 
-    private HttpResponse<String> get(String path) throws IOException, InterruptedException {
+    private HttpResponse<String> get(String path, String token)
+            throws IOException, InterruptedException {
         try (HttpClient client = HttpClient.newHttpClient()) {
-            HttpRequest request =
-                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).build();
-            return client.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpRequest.Builder request =
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
+            if (token != null) {
+                request.header("Authorization", "Bearer " + token);
+            }
+            return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
         }
     }
 }

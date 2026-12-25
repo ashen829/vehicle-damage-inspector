@@ -3,8 +3,8 @@
 Multi-tenant service that photographs a vehicle at pickup and return, finds
 scratches and dents, shows what is new, and produces a signed report.
 
-Status: phase 0, foundation. The backend and both web apps start
-but have no features yet. The AI worker can only load a model file.
+Status: phase 1, tenants and access. The backend checks logins and keeps tenants
+apart, but it and both web apps have no features yet. The AI worker can only load a model file.
 
 - [Build plan](docs/PLAN.md)
 - [Working rules](CLAUDE.md)
@@ -67,6 +67,9 @@ cd backend
 
 `bootRun` needs `scripts/dev.sh services` first. It updates the local tables, and uses
 `API_PORT` from `infra/.env` or `SERVER_PORT` for its port.
+
+Every address except the health check needs a login token. [Decision record
+15](docs/adr/0015-token-check-and-errors.md) explains the check and the error format.
 
 Tables change only through new files in `src/main/resources/db/migration`. Never edit one
 that was merged. See [decision record 14](docs/adr/0014-database-logins.md).

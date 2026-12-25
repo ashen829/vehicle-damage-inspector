@@ -227,6 +227,10 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/inspector
       SPRING_DATASOURCE_PASSWORD: ${APP_DB_PASSWORD:?run scripts/dev.sh}
+      # Tokens name the address that browsers use. The keys come over the internal network,
+      # when the first token arrives, so the API also starts while Keycloak is down.
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://127.0.0.1:${KEYCLOAK_PORT:-8190}/realms/inspector
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/inspector/protocol/openid-connect/certs
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://collector:4318/v1/traces
       MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: "true"

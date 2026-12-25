@@ -91,8 +91,9 @@ flowchart LR
 
 | Threat | Answer | Phase |
 | --- | --- | --- |
-| Tenant A reads or changes tenant B's data | Row-level security, tenant from the token only, isolation test on every endpoint | 1 |
-| A forged token, or one made for another service | Check signature, issuer, audience and expiry | 1 |
+| Tenant A reads or changes tenant B's data | Row-level security, tenant from the token only, isolation test on every endpoint | 1, all but the endpoint tests done |
+| A forged token, or one made for another service | Check signature, issuer, audience and expiry | Done |
+| An error message reveals SQL, settings or personal data | One error format without details; the log leaves out messages too | Done |
 | A repeated request creates two claims | Idempotency key | 1 |
 | A machine or script approves a charge | No machine scope exists; a named human approval is checked again at settlement | 3 |
 | One person approves everything unseen | Disputes go to another reviewer; approval speed is tracked | 3 |
